@@ -8,6 +8,8 @@ const { novoSegredo, codigoDoSegredo, origemPermitida, papelEmMicrometros } = re
 
 const { enderecoErp } = require('./config.json');
 const empacotado = app.isPackaged;
+// Atalho da TV da fábrica: acrescente --painel ao destino do atalho e o programa abre direto no painel.
+const enderecoInicial = process.argv.includes('--painel') ? enderecoErp.replace(/\/$/, '') + '/producao/painel' : enderecoErp;
 
 // Uma janela só por computador.
 if (!app.requestSingleInstanceLock()) { app.quit(); }
@@ -46,7 +48,7 @@ function criarJanela() {
     return { action: 'deny' };
   });
   janela.webContents.on('will-navigate', (e, url) => {
-    if (url.startsWith('tramapack-retry://')) { e.preventDefault(); void janela.loadURL(enderecoErp); return; }
+    if (url.startsWith('tramapack-retry://')) { e.preventDefault(); void janela.loadURL(enderecoInicial); return; }
     if (!origemPermitida(url, enderecoErp) && !url.startsWith('file:')) { e.preventDefault(); if (/^https?:/i.test(url)) void shell.openExternal(url); }
   });
   // Sem internet ou ERP fora do ar: mostra aviso com botão de tentar de novo.
@@ -54,15 +56,16 @@ function criarJanela() {
   janela.webContents.on('did-fail-load', (_e, codigo, _desc, url, principal) => {
     if (!principal || codigo === -3 || url.startsWith('file:')) return;
     void janela.loadFile(path.join(__dirname, 'offline.html'));
-    clearTimeout(nova); nova = setTimeout(() => { if (janela && !janela.isDestroyed()) void janela.loadURL(enderecoErp); }, 15000); // tenta sozinho de novo
+    clearTimeout(nova); nova = setTimeout(() => { if (janela && !janela.isDestroyed()) void janela.loadURL(enderecoInicial); }, 15000); // tenta sozinho de novo
   });
   // F5 / Ctrl+R recarrega; Ctrl+Shift+R recarrega ignorando o cache (como no navegador).
   janela.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
     const ctrl = input.control || input.meta;
+    if (input.key === 'F11') { e.preventDefault(); janela.setFullScreen(!janela.isFullScreen()); return; }
     if (input.key === 'F5' || (ctrl && input.key.toLowerCase() === 'r')) { e.preventDefault(); if (input.shift || ctrl) janela.webContents.reloadIgnoringCache(); else janela.webContents.reload(); }
   });
-  void janela.loadURL(enderecoErp);
+  void janela.loadURL(enderecoInicial);
 }
 
 // A chave só sai para a página do próprio ERP.
@@ -105,7 +108,7 @@ function iniciarAtualizacao() {
   setTimeout(verificar, 15000); setInterval(verificar, 4 * 60 * 60 * 1000);
 }
 
-app.on('second-instance', () => { if (janela) { if (janela.isMinimized()) janela.restore(); janela.focus(); } });
+app.on('second-instance', (_e, argv) => { if (janela) { if (argv.includes('--painel')) void janela.loadURL(enderecoErp.replace(/\/$/, '') + '/producao/painel'); if (janela.isMinimized()) janela.restore(); janela.focus(); } });
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   segredo = lerOuCriarSegredo();
