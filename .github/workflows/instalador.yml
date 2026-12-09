@@ -14,6 +14,10 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
+      - name: Criar a versão (tag) no GitHub
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "v1.1.${{ github.run_number }}" --title "Programa Windows 1.1.${{ github.run_number }}" --notes "Instalador do Tramapack ERP para Windows. Quem já tem o programa instalado recebe esta versão sozinho." --target "${{ github.sha }}"
       - name: Gerar e publicar
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}' }
