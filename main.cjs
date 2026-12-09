@@ -32,6 +32,8 @@ let segredo = null;
 function criarJanela() {
   janela = new BrowserWindow({
     width: 1366, height: 820, minWidth: 1024, minHeight: 640, show: false, title: 'Tramapack ERP', backgroundColor: '#f4f6f8',
+    // Sem barra de título: os botões da janela (minimizar, maximizar, fechar) ficam sobre o cabeçalho do ERP.
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#ffffff', symbolColor: '#1f2933', height: 36 },
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, devTools: !empacotado },
   });
