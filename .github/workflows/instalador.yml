@@ -1,0 +1,20 @@
+name: Instalador
+# Gera o instalador do programa Windows e publica em Releases (com os arquivos que o programa usa para se atualizar sozinho).
+# Rodar: Actions > Instalador > Run workflow.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  instalador:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - name: Gerar e publicar
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: npx electron-builder --win --publish always --config.extraMetadata.version=1.1.${{ github.run_number }}

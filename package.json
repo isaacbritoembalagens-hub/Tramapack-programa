@@ -1,0 +1,62 @@
+{
+  "name": "tramapack-erp-desktop",
+  "productName": "Tramapack ERP",
+  "version": "1.1.0",
+  "description": "Programa Windows do ERP Tramapack: janela própria, chave do computador e impressão direta na etiquetadora.",
+  "main": "main.cjs",
+  "private": true,
+  "author": "Tramapack Confecção",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "br.com.tramapack.erp",
+    "productName": "Tramapack ERP",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "lib.cjs",
+      "config.json",
+      "offline.html",
+      "icon.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "artifactName": "Tramapack-ERP-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Tramapack ERP"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "isaacbritoembalagens-hub",
+        "repo": "Tramapack-programa",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}
