@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { novoSegredo, codigoDoSegredo, origemPermitida, papelEmMicrometros } = require('../lib.cjs');
+const { novoSegredo, codigoDoSegredo, origemPermitida, papelEmMicrometros, nomeDeArquivoPdf } = require('../lib.cjs');
 const ERP = 'https://tramapack.isaacbrito-embalagens.workers.dev';
 
 test('a chave tem 64 caracteres e o código segue o formato aceito pelo banco', () => {
@@ -20,4 +20,10 @@ test('a chave só sai para a página do próprio ERP', () => {
 test('etiqueta 100 x 50 mm vira micrômetros; tamanho absurdo é recusado', () => {
   assert.deepEqual(papelEmMicrometros(100, 50), { width: 100000, height: 50000 });
   assert.equal(papelEmMicrometros(5, 50), null); assert.equal(papelEmMicrometros(100, 9000), null);
+});
+
+test('nome do PDF: tira o que o Windows não aceita e nunca fica vazio', () => {
+  assert.equal(nomeDeArquivoPdf('Proposta P2612-0105 Rev1 - NAL do Brasil'), 'Proposta P2612-0105 Rev1 - NAL do Brasil');
+  assert.equal(nomeDeArquivoPdf('a/b\\c:d*e?f"g<h>i|j'), 'a-b-c-d-e-f-g-h-i-j');
+  assert.equal(nomeDeArquivoPdf('  ..  '), 'documento'); assert.equal(nomeDeArquivoPdf(undefined), 'documento'); assert.equal(nomeDeArquivoPdf('x'.repeat(300)).length, 120);
 });

@@ -4,7 +4,7 @@ const { autoUpdater } = require('electron-updater');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { novoSegredo, codigoDoSegredo, origemPermitida, papelEmMicrometros } = require('./lib.cjs');
+const { novoSegredo, codigoDoSegredo, origemPermitida, papelEmMicrometros, nomeDeArquivoPdf } = require('./lib.cjs');
 
 const { enderecoErp } = require('./config.json');
 const empacotado = app.isPackaged;
@@ -92,6 +92,23 @@ ipcMain.handle('impressao:imprimir', (event, opcoes) => {
     event.sender.print({ silent: true, printBackground: true, deviceName: String(opcoes.impressora || ''), pageSize: papel, margins: { marginType: 'none' }, copies: copias },
       (ok, motivo) => resolve(ok ? { ok: true } : { ok: false, erro: motivo || 'A impressora não aceitou o trabalho.' }));
   });
+});
+
+/** Salvar PDF: o ERP monta a página no layout de impressão, pede o PDF (gerar) e só depois pede para gravar (gravar), assim a janela de salvar não aparece sobre a folha. */
+ipcMain.handle('pdf:gerar', async event => {
+  if (!daPaginaDoErp(event)) return { ok: false, erro: 'Origem não permitida.' };
+  try { const dados = await event.sender.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: 'A4' }); return { ok: true, bytes: new Uint8Array(dados) }; }
+  catch { return { ok: false, erro: 'Não foi possível gerar o PDF.' }; }
+});
+ipcMain.handle('pdf:gravar', async (event, opcoes) => {
+  if (!daPaginaDoErp(event)) return { ok: false, erro: 'Origem não permitida.' };
+  const bytes = opcoes && opcoes.bytes;
+  if (!(bytes instanceof Uint8Array) || bytes.length === 0 || bytes.length > 50 * 1024 * 1024) return { ok: false, erro: 'PDF inválido.' };
+  const nome = nomeDeArquivoPdf(opcoes.nome);
+  const r = await dialog.showSaveDialog(janela, { title: 'Salvar PDF', defaultPath: path.join(app.getPath('documents'), nome + '.pdf'), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+  if (r.canceled || !r.filePath) return { ok: false, cancelado: true };
+  try { fs.writeFileSync(r.filePath, Buffer.from(bytes)); shell.showItemInFolder(r.filePath); return { ok: true, caminho: r.filePath }; }
+  catch { return { ok: false, erro: 'Não foi possível gravar o arquivo nessa pasta.' }; }
 });
 
 /** Atualização automática: confere ao abrir e a cada 4 horas; baixa em segundo plano e avisa quando está pronta. */

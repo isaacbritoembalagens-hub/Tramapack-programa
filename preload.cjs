@@ -12,4 +12,6 @@ contextBridge.exposeInMainWorld('tramapackDesktop', Object.freeze({
   maquina: info.maquina,
   impressoras: () => ipcRenderer.invoke('impressao:listar'),
   imprimir: (opcoes) => ipcRenderer.invoke('impressao:imprimir', opcoes),
+  gerarPdf: () => ipcRenderer.invoke('pdf:gerar'),
+  gravarPdf: (opcoes) => ipcRenderer.invoke('pdf:gravar', opcoes),
 }));

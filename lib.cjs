@@ -26,4 +26,9 @@ function papelEmMicrometros(larguraMm, alturaMm) {
   return { width: Math.round(l * 1000), height: Math.round(a * 1000) };
 }
 
-module.exports = { novoSegredo, codigoDoSegredo, origemPermitida, papelEmMicrometros };
+/** Nome de arquivo seguro para o Windows (sem \\ / : * ? " < > | nem caracteres de controle), com no máximo 120 letras. */
+function nomeDeArquivoPdf(nome) {
+  const s = String(nome == null ? '' : nome).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 120).trim();
+  return s || 'documento';
+}
+module.exports = { novoSegredo, codigoDoSegredo, origemPermitida, papelEmMicrometros, nomeDeArquivoPdf };
