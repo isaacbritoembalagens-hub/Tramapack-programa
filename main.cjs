@@ -111,18 +111,22 @@ ipcMain.handle('pdf:gravar', async (event, opcoes) => {
   catch { return { ok: false, erro: 'Não foi possível gravar o arquivo nessa pasta.' }; }
 });
 
-/** Atualização automática: confere ao abrir e a cada 4 horas; baixa em segundo plano e avisa quando está pronta. */
+/** Atualização automática: confere ao abrir e a cada hora; baixa em segundo plano e avisa quando está pronta. */
 function iniciarAtualizacao() {
   if (!empacotado) return;
   autoUpdater.autoDownload = true; autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.on('update-downloaded', info => {
-    if (!janela || janela.isDestroyed()) return;
-    dialog.showMessageBox(janela, { type: 'info', buttons: ['Reiniciar agora', 'Depois'], defaultId: 0, cancelId: 1, title: 'Atualização do Tramapack ERP', message: `A versão ${info.version} está pronta.`, detail: 'Reinicie para usar a versão nova. Se escolher "Depois", ela é instalada quando você fechar o programa.' })
-      .then(r => { if (r.response === 0) autoUpdater.quitAndInstall(); });
-  });
+  let versaoPronta = null; let perguntando = false;
+  const perguntar = () => {
+    if (!versaoPronta || perguntando || !janela || janela.isDestroyed()) return;
+    perguntando = true;
+    dialog.showMessageBox(janela, { type: 'info', buttons: ['Reiniciar agora', 'Depois'], defaultId: 0, cancelId: 1, title: 'Atualização do Tramapack ERP', message: `A versão ${versaoPronta} está pronta.`, detail: 'Salve o que estiver aberto e reinicie para usar a versão nova. Se escolher "Depois", o programa pergunta de novo em 30 minutos e instala ao ser fechado.' })
+      .then(r => { perguntando = false; if (r.response === 0) autoUpdater.quitAndInstall(); }).catch(() => { perguntando = false; });
+  };
+  autoUpdater.on('update-downloaded', info => { versaoPronta = info.version; perguntar(); });
+  setInterval(perguntar, 30 * 60 * 1000); // quem escolheu "Depois" é lembrado: todos os computadores devem ficar na mesma versão
   autoUpdater.on('error', () => { /* sem internet ou sem versão nova: tenta de novo mais tarde */ });
   const verificar = () => { autoUpdater.checkForUpdates().catch(() => undefined); };
-  setTimeout(verificar, 15000); setInterval(verificar, 4 * 60 * 60 * 1000);
+  setTimeout(verificar, 15000); setInterval(verificar, 60 * 60 * 1000);
 }
 
 app.on('second-instance', (_e, argv) => { if (janela) { if (argv.includes('--painel')) void janela.loadURL(enderecoErp.replace(/\/$/, '') + '/producao/painel'); if (janela.isMinimized()) janela.restore(); janela.focus(); } });
